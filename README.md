@@ -40,7 +40,7 @@ gh approve-deps --dry-run
 
 | Flag | Short | Description |
 |------|-------|-------------|
-| `--merge` | `-m` | Merge PRs after approving |
+| `--merge` | | Merge PRs after approving |
 | `--minor` | | Include minor version updates |
 | `--repo` | `-R` | Target repository (owner/repo) |
 | `--dry-run` | `-n` | Preview actions without executing |
