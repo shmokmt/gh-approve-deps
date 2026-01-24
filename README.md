@@ -8,7 +8,6 @@ A GitHub CLI extension to automatically approve and merge dependency update PRs 
 - 🔒 Approves only patch version updates by default (safe updates)
 - ✅ Verifies all CI checks pass before approving
 - 🚀 Optionally auto-merges approved PRs
-- 🎯 Supports filtering by package name or update type
 
 ## Installation
 
@@ -95,6 +94,10 @@ gh approve-deps --merge
 
 Grouped dependency updates (e.g., "Bump the aws group with 3 updates") are not
 automatically approved. These PRs contain multiple packages and should be reviewed manually.
+
+Renovate PRs that do not include a source version in the title (e.g., "Update dependency X to 1.2.3")
+are only auto-approved when the PR body contains a version range like "1.2.2 -> 1.2.3".
+If the source version cannot be determined, the PR is skipped for safety.
 
 ## FAQ
 
