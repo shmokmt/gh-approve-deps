@@ -8,7 +8,7 @@ import (
 
 // CLI represents the command-line interface structure for Kong
 type CLI struct {
-	Merge  bool   `short:"m" help:"Merge PRs after approving"`
+	Merge  bool   `help:"Merge PRs after approving"`
 	Minor  bool   `help:"Include minor version updates"`
 	Repo   string `short:"R" help:"Target repository (owner/repo)"`
 	DryRun bool   `short:"n" help:"Preview actions without executing"`
