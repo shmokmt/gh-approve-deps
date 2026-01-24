@@ -7,7 +7,7 @@
 *.dll
 *.so
 *.dylib
-gh-approve-deps
+/gh-approve-deps
 
 # Test binary, built with `go test -c`
 *.test
