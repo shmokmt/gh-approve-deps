@@ -89,7 +89,7 @@ func (c *Client) ListDependencyPRs(owner, repo string) ([]PR, error) {
 		for _, node := range query.Repository.PullRequests.Nodes {
 			// Filter for dependency bot authors
 			author := node.Author.Login
-			if author != "dependabot[bot]" && author != "renovate[bot]" && author != "dependabot" && author != "renovate" {
+			if author != "dependabot[bot]" && author != "renovate[bot]" {
 				continue
 			}
 
