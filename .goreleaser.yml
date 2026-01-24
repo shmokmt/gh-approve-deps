@@ -14,11 +14,8 @@ builds:
       - arm64
 
 archives:
-  - format: tar.gz
-    name_template: "{{ .Binary }}_{{ .Os }}_{{ .Arch }}"
-    format_overrides:
-      - goos: windows
-        format: zip
+  - format: binary
+    name_template: "{{ .Os }}-{{ .Arch }}"
 
 changelog:
   sort: asc
