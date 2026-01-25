@@ -197,6 +197,18 @@ func TestExtractVersionFromBody(t *testing.T) {
 			wantTo:   "1.0.1",
 		},
 		{
+			name:     "Renovate table format with backticks",
+			body:     "| [actions/checkout](https://github.com/actions/checkout) | action | patch | `v6.0.1` → `v6.0.2` |",
+			wantFrom: "6.0.1",
+			wantTo:   "6.0.2",
+		},
+		{
+			name:     "Renovate backticks with arrow",
+			body:     "`v1.0.30` → `v1.0.34`",
+			wantFrom: "1.0.30",
+			wantTo:   "1.0.34",
+		},
+		{
 			name:     "Multi-line body with version",
 			body:     "This PR updates the dependency.\n\nChanges: 2.0.0 -> 2.1.0\n\nSee release notes.",
 			wantFrom: "2.0.0",
@@ -278,6 +290,14 @@ func TestParsePRTitleWithBody(t *testing.T) {
 			wantPkg:  "golang.org/x/text",
 			wantFrom: "0.13.0",
 			wantTo:   "0.14.0",
+		},
+		{
+			name:     "Renovate action update with backtick body",
+			title:    "chore(deps): update actions/checkout action to v6.0.2",
+			body:     "| [actions/checkout](https://github.com/actions/checkout) | action | patch | `v6.0.1` → `v6.0.2` |",
+			wantPkg:  "actions/checkout action",
+			wantFrom: "6.0.1",
+			wantTo:   "6.0.2",
 		},
 		{
 			name:    "Unrecognized title - error",

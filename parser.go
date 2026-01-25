@@ -49,8 +49,9 @@ var (
 	renovatePrefixPattern = regexp.MustCompile(`^(?:chore|fix|build)\(deps(?:-dev)?\):\s*[Uu]pdate\s+(?:dependency\s+)?(.+?)\s+to\s+v?([\d.]+(?:-[\w.]+)?)$`)
 
 	// Pattern for extracting version from PR body
-	// Matches: "1.2.3 -> 1.2.4", "v1.2.3 → v1.2.4", "1.2.3-beta.1 -> 1.2.3", "1.0.0-alpha+001 -> 1.0.0"
-	bodyVersionPattern = regexp.MustCompile(`v?(\d+\.[\d.]+(?:-[\w.]+)?(?:\+[\w.]+)?)\s*(?:->|→)\s*v?(\d+\.[\d.]+(?:-[\w.]+)?(?:\+[\w.]+)?)`)
+	// Matches: "1.2.3 -> 1.2.4", "v1.2.3 → v1.2.4", "`v1.2.3` → `v1.2.4`" (Renovate format)
+	// "1.2.3-beta.1 -> 1.2.3", "1.0.0-alpha+001 -> 1.0.0"
+	bodyVersionPattern = regexp.MustCompile("[`]?v?(\\d+\\.[\\d.]+(?:-[\\w.]+)?(?:\\+[\\w.]+)?)[`]?\\s*(?:->|→)\\s*[`]?v?(\\d+\\.[\\d.]+(?:-[\\w.]+)?(?:\\+[\\w.]+)?)[`]?")
 )
 
 // ParsePRTitle extracts package and version information from a PR title
