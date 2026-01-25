@@ -88,8 +88,11 @@ func (c *Client) ListDependencyPRs(owner, repo string) ([]PR, error) {
 
 		for _, node := range query.Repository.PullRequests.Nodes {
 			// Filter for dependency bot authors
+			// Note: GitHub's GraphQL API returns bot usernames without the "[bot]" suffix
+			// (e.g., "dependabot", "renovate"), while the REST API includes it
+			// (e.g., "dependabot[bot]", "app/renovate"). We use the GraphQL format here.
 			author := node.Author.Login
-			if author != "dependabot[bot]" && author != "renovate[bot]" {
+			if author != "dependabot" && author != "renovate" {
 				continue
 			}
 
