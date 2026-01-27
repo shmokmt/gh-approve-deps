@@ -8,6 +8,21 @@ import (
 	graphql "github.com/cli/shurcooL-graphql"
 )
 
+// GraphQL input types for mutations
+type AddPullRequestReviewInput struct {
+	PullRequestID graphql.ID                `json:"pullRequestId"`
+	Event         PullRequestReviewEvent    `json:"event"`
+}
+
+type PullRequestReviewEvent string
+
+type MergePullRequestInput struct {
+	PullRequestID graphql.ID             `json:"pullRequestId"`
+	MergeMethod   PullRequestMergeMethod `json:"mergeMethod"`
+}
+
+type PullRequestMergeMethod string
+
 // PR represents a pull request with relevant information
 type PR struct {
 	ID              string
@@ -129,9 +144,9 @@ func (c *Client) ApprovePR(prID string) error {
 		} `graphql:"addPullRequestReview(input: $input)"`
 	}
 
-	input := map[string]interface{}{
-		"pullRequestId": prID,
-		"event":         "APPROVE",
+	input := AddPullRequestReviewInput{
+		PullRequestID: graphql.ID(prID),
+		Event:         PullRequestReviewEvent("APPROVE"),
 	}
 
 	if err := c.graphql.Mutate("ApprovePR", &mutation, map[string]interface{}{"input": input}); err != nil {
@@ -151,9 +166,9 @@ func (c *Client) MergePR(prID string) error {
 		} `graphql:"mergePullRequest(input: $input)"`
 	}
 
-	input := map[string]interface{}{
-		"pullRequestId": prID,
-		"mergeMethod":   "SQUASH",
+	input := MergePullRequestInput{
+		PullRequestID: graphql.ID(prID),
+		MergeMethod:   PullRequestMergeMethod("SQUASH"),
 	}
 
 	if err := c.graphql.Mutate("MergePR", &mutation, map[string]interface{}{"input": input}); err != nil {
