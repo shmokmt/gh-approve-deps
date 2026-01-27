@@ -43,6 +43,15 @@ func (c *CLI) Run() error {
 		return fmt.Errorf("failed to list PRs: %w", err)
 	}
 
+	// Determine merge method if --merge is set
+	var mergeMethod PullRequestMergeMethod
+	if c.Merge {
+		mergeMethod, err = client.GetMergeMethod(owner, repoName)
+		if err != nil {
+			return fmt.Errorf("failed to determine merge method: %w", err)
+		}
+	}
+
 	if len(prs) == 0 {
 		fmt.Println("No dependency update PRs found")
 		return nil
@@ -95,7 +104,7 @@ func (c *CLI) Run() error {
 					fmt.Printf("  [MERGE] #%d: %s (already approved)\n", pr.Number, pr.Title)
 					merged++
 				} else {
-					if err := client.MergePR(pr.ID); err != nil {
+					if err := client.MergePR(pr.ID, mergeMethod); err != nil {
 						fmt.Fprintf(os.Stderr, "  [ERROR] Failed to merge #%d: %v\n", pr.Number, err)
 					} else {
 						fmt.Printf("  [MERGED] #%d: %s\n", pr.Number, pr.Title)
@@ -130,7 +139,7 @@ func (c *CLI) Run() error {
 
 		// Merge if requested
 		if c.Merge {
-			if err := client.MergePR(pr.ID); err != nil {
+			if err := client.MergePR(pr.ID, mergeMethod); err != nil {
 				fmt.Fprintf(os.Stderr, "  [ERROR] Failed to merge #%d: %v\n", pr.Number, err)
 			} else {
 				fmt.Printf("  [MERGED] #%d: %s\n", pr.Number, pr.Title)

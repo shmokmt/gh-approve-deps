@@ -38,17 +38,24 @@ type PR struct {
 // Client wraps the GitHub API clients
 type Client struct {
 	graphql *api.GraphQLClient
+	rest    *api.RESTClient
 }
 
 // NewClient creates a new GitHub API client
 func NewClient() (*Client, error) {
-	graphql, err := api.DefaultGraphQLClient()
+	gql, err := api.DefaultGraphQLClient()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GraphQL client: %w", err)
 	}
 
+	rest, err := api.DefaultRESTClient()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create REST client: %w", err)
+	}
+
 	return &Client{
-		graphql: graphql,
+		graphql: gql,
+		rest:    rest,
 	}, nil
 }
 
@@ -134,6 +141,99 @@ func (c *Client) ListDependencyPRs(owner, repo string) ([]PR, error) {
 	return prs, nil
 }
 
+// GetMergeMethod determines the allowed merge method for a repository.
+// It checks repository rulesets first, then falls back to repository settings.
+func (c *Client) GetMergeMethod(owner, repo string) (PullRequestMergeMethod, error) {
+	// Check rulesets for merge method restrictions
+	method, err := c.getMergeMethodFromRulesets(owner, repo)
+	if err == nil && method != "" {
+		return method, nil
+	}
+
+	// Fall back to repository-level settings
+	return c.getMergeMethodFromRepoSettings(owner, repo)
+}
+
+func (c *Client) getMergeMethodFromRulesets(owner, repo string) (PullRequestMergeMethod, error) {
+	var rulesets []struct {
+		ID          int    `json:"id"`
+		Enforcement string `json:"enforcement"`
+	}
+	err := c.rest.Get(fmt.Sprintf("repos/%s/%s/rulesets", owner, repo), &rulesets)
+	if err != nil {
+		return "", err
+	}
+
+	methodMap := map[string]PullRequestMergeMethod{
+		"squash": "SQUASH",
+		"merge":  "MERGE",
+		"rebase": "REBASE",
+	}
+
+	for _, rs := range rulesets {
+		if rs.Enforcement != "active" {
+			continue
+		}
+
+		var detail struct {
+			Rules []struct {
+				Type       string `json:"type"`
+				Parameters struct {
+					AllowedMergeMethods []string `json:"allowed_merge_methods"`
+				} `json:"parameters"`
+			} `json:"rules"`
+		}
+		if err := c.rest.Get(fmt.Sprintf("repos/%s/%s/rulesets/%d", owner, repo, rs.ID), &detail); err != nil {
+			continue
+		}
+
+		for _, rule := range detail.Rules {
+			if rule.Type == "pull_request" && len(rule.Parameters.AllowedMergeMethods) > 0 {
+				// Return the first allowed method, preferring squash > merge > rebase
+				for _, preferred := range []string{"squash", "merge", "rebase"} {
+					for _, allowed := range rule.Parameters.AllowedMergeMethods {
+						if allowed == preferred {
+							return methodMap[preferred], nil
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return "", nil
+}
+
+func (c *Client) getMergeMethodFromRepoSettings(owner, repo string) (PullRequestMergeMethod, error) {
+	var query struct {
+		Repository struct {
+			SquashMergeAllowed bool
+			MergeCommitAllowed bool
+			RebaseMergeAllowed bool
+		} `graphql:"repository(owner: $owner, name: $repo)"`
+	}
+
+	variables := map[string]interface{}{
+		"owner": graphql.String(owner),
+		"repo":  graphql.String(repo),
+	}
+
+	if err := c.graphql.Query("RepoSettings", &query, variables); err != nil {
+		return "", fmt.Errorf("failed to query repo settings: %w", err)
+	}
+
+	switch {
+	case query.Repository.SquashMergeAllowed:
+		return "SQUASH", nil
+	case query.Repository.MergeCommitAllowed:
+		return "MERGE", nil
+	case query.Repository.RebaseMergeAllowed:
+		return "REBASE", nil
+	}
+
+	return "MERGE", nil
+}
+
 // ApprovePR approves a pull request
 func (c *Client) ApprovePR(prID string) error {
 	var mutation struct {
@@ -156,8 +256,8 @@ func (c *Client) ApprovePR(prID string) error {
 	return nil
 }
 
-// MergePR merges a pull request using squash merge
-func (c *Client) MergePR(prID string) error {
+// MergePR merges a pull request using the specified merge method
+func (c *Client) MergePR(prID string, method PullRequestMergeMethod) error {
 	var mutation struct {
 		MergePullRequest struct {
 			PullRequest struct {
@@ -168,7 +268,7 @@ func (c *Client) MergePR(prID string) error {
 
 	input := MergePullRequestInput{
 		PullRequestID: graphql.ID(prID),
-		MergeMethod:   PullRequestMergeMethod("SQUASH"),
+		MergeMethod:   method,
 	}
 
 	if err := c.graphql.Mutate("MergePR", &mutation, map[string]interface{}{"input": input}); err != nil {
